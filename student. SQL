@@ -1,0 +1,13 @@
+CREATE DATABASE IF NOT EXISTS college;
+USE college;
+DROP TABLE IF EXISTS student;
+CREATE TABLE student (
+  id INT PRIMARY KEY,
+  name VARCHAR(50) NOT NULL,
+  phone VARCHAR(15),
+  email VARCHAR(100),
+  address VARCHAR(150),
+  age INT,
+  year INT,
+  guardian_name VARCHAR(50)
+);
