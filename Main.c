@@ -3,13 +3,73 @@
 #include <string.h>
 #include <mysql.h>
 
+#define MAX_RECORDS 100
 
 MYSQL *conn;
 
-void connectDB()
-{
 
-    conn = mysql_init(NULL);
+void clearInput(void)
+{
+    int ch;
+    while ((ch=getchar())!='\n' && ch!=EOF) { }
+}
+
+void readLine(char str[], int size)
+{
+    if (fgets(str, size, stdin) == NULL) {
+        str[0]='\0';
+        return;
+    }
+
+    size_t len=strlen(str);
+    if (len>0&& str[len-1]=='\n') {
+        str[len - 1] = '\0';
+    } else {
+        clearInput();
+    }
+}
+
+int readNumber(void)
+{
+    int value;
+    int result;
+
+    while ((result=scanf("%d", &value))!= 1){
+        if (result==EOF) {
+            printf("\nInput ended.\n");
+            exit(0);
+        }
+        clearInput();
+        printf("Enter a valid number: ");
+    }
+
+    clearInput();
+    return value;
+}
+
+
+void escapeSQL(char destination[],const char source[],unsigned long destinationSize)
+{
+    unsigned long needed=2*(unsigned long)strlen(source) + 1;
+    if (destinationSize < needed) {
+        destination[0]='\0';
+        return;
+    }
+    mysql_real_escape_string(conn,destination, source,(unsigned long)strlen(source));
+}
+
+int runQuery(const char query[])
+{
+    if (mysql_query(conn, query) != 0) {
+        printf("Database error: %s\n", mysql_error(conn));
+        return 0;
+    }
+    return 1;
+}
+
+void connect_to_database(void)
+{
+   conn = mysql_init(NULL);
 
     if (conn == NULL)
     {
@@ -41,124 +101,53 @@ void connectDB()
 }
 
 
-void clearInput()
-{
-
-    int ch;
-
-    while ((ch = getchar()) != '\n' && ch != EOF)
-    {
-        
-    }
-}
-
-
-void readLine(char str[], int size)
-{
-
-    if (fgets(str, size, stdin) != NULL)
-    {
-
-        size_t len = strlen(str);
-
-        if (len > 0 && str[len - 1] == '\n')
-        {
-            str[len - 1] = '\0';
-        }
-        else
-        {
-            int ch;
-
-            while ((ch = getchar()) != '\n' && ch != EOF)
-            {
-                // Clear extra characters
-            }
-        }
-    }
-    else
-    {
-        str[0] = '\0';
-    }
-}
-
-
-#include "employee.c"
+#include "Employee.c"
 #include "course management.c"
-#include "student.c"
+#include "Student.c"
 
-int main()
+int main(void)
 {
-
     int choice;
 
-   
-    connectDB();
+    connect_to_database();
 
-   
+    
     loadEmployees();
     loadCourses();
     loadStudents();
 
-    printf("\nAll records loaded successfully!\n");
-
-    
-    do
-    {
-
-        printf("\n");
-        printf("====================================\n");
+    do {
+        printf("\n====================================\n");
         printf("       COLLEGE MANAGEMENT SYSTEM\n");
         printf("====================================\n");
-
+        printf("          ADMINISTRATION\n\n");
         printf("1. Employee Services\n");
         printf("2. Course Services\n");
         printf("3. Student Services\n");
         printf("0. Exit\n");
+        printf("\nEnter your choice: ");
 
-        printf("------------------------------------\n");
-        printf("Enter your choice: ");
+        choice = readNumber();
 
-        if (scanf("%d", &choice) != 1)
-        {
-
-            clearInput();
-
-            printf("Invalid input! Enter a number.\n");
-
-            continue;
+        switch (choice) {
+            case 1:
+                employeeMenu();
+                break;
+            case 2:
+                courseMenu();
+                break;
+            case 3:
+                studentMenu();
+                break;
+            case 0:
+                printf("Closing application...\n");
+                break;
+            default:
+                printf("Invalid choice. Try again.\n");
         }
-
-        clearInput();
-
-        switch (choice)
-        {
-
-        case 1:
-            employeeMenu();
-            break;
-
-        case 2:
-            courseMenu();
-            break;
-
-        case 3:
-            studentMenu();
-            break;
-
-        case 0:
-            printf("\nThank you for using College Management System!\n");
-            break;
-
-        default:
-            printf("Invalid choice! Try again.\n");
-        }
-
     } while (choice != 0);
 
-    
     mysql_close(conn);
-
-    printf("\nDatabase connection closed.\n");
-
+    printf("Database connection closed. Goodbye!\n");
     return 0;
 }
