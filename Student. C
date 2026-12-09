@@ -1,260 +1,245 @@
-// student.c - Student service
-// Table: student(id, name, phone, email, address, age, year, guardian_name)
+/* Student service: included after course.c; do not add another main(). */
 
 struct Student {
     int id;
-    char name[50];
-    char phone[16];
-    char email[101];
-    char address[151];
-    int age;
+    char name[51];
+    char phone[11];
     int year;
-    char guardian_name[50];
+    int course_id;
 };
 
-struct Student students[100];
+struct Student students[MAX_RECORDS];
 int studentCount = 0;
 
-int findStudentIndex(int id) {
-    int i;
-    for (i = 0; i < studentCount; i++) {
-        if (students[i].id == id) {
+int findStudentIndex(int id)
+{
+    for (int i = 0; i < studentCount; i++) {
+        if (students[i].id == id)
             return i;
-        }
     }
     return -1;
 }
 
-void loadStudents() {
-    MYSQL_RES *res;
+int courseExists(int id)
+{
+    return findCourseIndex(id) != -1;
+}
+
+void loadStudents(void)
+{
+    MYSQL_RES *result;
     MYSQL_ROW row;
 
     studentCount = 0;
-    if (mysql_query(conn, "SELECT id, name, phone, email, address, age, year, guardian_name FROM student")) {
-        printf("Load failed: %s\n", mysql_error(conn));
+
+    if (!runQuery("SELECT id, name, phone, year, course_id FROM student ORDER BY id"))
+        return;
+
+    result = mysql_store_result(conn);
+    if (result == NULL) {
+        printf("Could not read students: %s\n", mysql_error(conn));
         return;
     }
-    res = mysql_store_result(conn);
-    if (res == NULL) {
-        printf("Load failed: %s\n", mysql_error(conn));
-        return;
-    }
-    while ((row = mysql_fetch_row(res)) != NULL && studentCount < 100) {
+
+    while ((row = mysql_fetch_row(result)) != NULL && studentCount < MAX_RECORDS) {
         struct Student *s = &students[studentCount];
-        s->id = atoi(row[0]);
-        snprintf(s->name, 50, "%s", row[1] ? row[1] : "");
-        snprintf(s->phone, 16, "%s", row[2] ? row[2] : "");
-        snprintf(s->email, 101, "%s", row[3] ? row[3] : "");
-        snprintf(s->address, 151, "%s", row[4] ? row[4] : "");
-        s->age = row[5] ? atoi(row[5]) : 0;
-        s->year = row[6] ? atoi(row[6]) : 0;
-        snprintf(s->guardian_name, 50, "%s", row[7] ? row[7] : "");
+
+        s->id = atoi(row[0] ? row[0] : "0");
+        snprintf(s->name, sizeof(s->name), "%s", row[1] ? row[1] : "");
+        snprintf(s->phone, sizeof(s->phone), "%s", row[2] ? row[2] : "");
+        s->year = row[3] ? atoi(row[3]) : 0;
+        s->course_id = row[4] ? atoi(row[4]) : 0;
         studentCount++;
     }
-    mysql_free_result(res);
+
+    mysql_free_result(result);
 }
 
-void printStudentHeader() {
-    printf("\n%-5s %-16s %-13s %-22s %-4s %-5s %-16s %s\n",
-           "ID", "Name", "Phone", "Email", "Age", "Year", "Guardian", "Address");
-}
-
-void printStudent(struct Student s) {
-    printf("%-5d %-16s %-13s %-22s %-4d %-5d %-16s %s\n",
-           s.id, s.name, s.phone, s.email, s.age, s.year, s.guardian_name, s.address);
-}
-
-void addStudent() {
+void addStudent(void)
+{
     struct Student s;
-    char eName[101], ePhone[31], eEmail[201], eAddress[301], eGuardian[101];
-    char query[1200];
+    char nameEsc[2 * sizeof(s.name) + 1];
+    char phoneEsc[2 * sizeof(s.phone) + 1];
+    char query[600];
 
-    if (studentCount >= 100) {
-        printf("Student list is full\n");
+    printf("Enter Student ID: ");
+    s.id = readNumber();
+
+    if (s.id <= 0 || findStudentIndex(s.id) != -1) {
+        printf("Invalid or already-existing Student ID.\n");
         return;
     }
 
-    printf("Enter student ID: ");
-    scanf("%d", &s.id);
-    clearInput();
-    if (findStudentIndex(s.id) != -1) {
-        printf("Student with ID %d already exists\n", s.id);
+    printf("Enter Student Name: ");
+    readLine(s.name, sizeof(s.name));
+    printf("Enter Phone Number: ");
+    readLine(s.phone, sizeof(s.phone));
+    printf("Enter Academic Year: ");
+    s.year = readNumber();
+    printf("Enter Course ID: ");
+    s.course_id = readNumber();
+
+    if (s.name[0] == '\0' || s.year <= 0) {
+        printf("Student name is required and academic year must be positive.\n");
         return;
     }
 
-    printf("Enter name: ");
-    readLine(s.name, 50);
-    printf("Enter phone: ");
-    readLine(s.phone, 16);
-    printf("Enter email: ");
-    readLine(s.email, 101);
-    printf("Enter address: ");
-    readLine(s.address, 151);
-    printf("Enter age: ");
-    scanf("%d", &s.age);
-    clearInput();
-    printf("Enter year: ");
-    scanf("%d", &s.year);
-    clearInput();
-    printf("Enter guardian name: ");
-    readLine(s.guardian_name, 50);
+    if (!courseExists(s.course_id)) {
+        printf("Course ID does not exist. Add the course first.\n");
+        return;
+    }
 
-    mysql_real_escape_string(conn, eName, s.name, strlen(s.name));
-    mysql_real_escape_string(conn, ePhone, s.phone, strlen(s.phone));
-    mysql_real_escape_string(conn, eEmail, s.email, strlen(s.email));
-    mysql_real_escape_string(conn, eAddress, s.address, strlen(s.address));
-    mysql_real_escape_string(conn, eGuardian, s.guardian_name, strlen(s.guardian_name));
+    escapeSQL(nameEsc, s.name, sizeof(nameEsc));
+    escapeSQL(phoneEsc, s.phone, sizeof(phoneEsc));
 
     snprintf(query, sizeof(query),
-             "INSERT INTO student (id, name, phone, email, address, age, year, guardian_name) "
-             "VALUES (%d, '%s', '%s', '%s', '%s', %d, %d, '%s')",
-             s.id, eName, ePhone, eEmail, eAddress, s.age, s.year, eGuardian);
+        "INSERT INTO student (id,name,phone,year,course_id) "
+        "VALUES (%d,'%s','%s',%d,%d)",
+        s.id, nameEsc, phoneEsc, s.year, s.course_id);
 
-    if (mysql_query(conn, query)) {
-        printf("Insert failed: %s\n", mysql_error(conn));
-        return;
+    if (runQuery(query)) {
+        loadStudents();
+        printf("Student added successfully.\n");
     }
-
-    students[studentCount] = s;
-    studentCount++;
-    printf("Student added\n");
 }
 
-void viewAllStudents() {
-    int i;
+void viewStudents(void)
+{
     if (studentCount == 0) {
-        printf("No students found\n");
+        printf("No student records found.\n");
         return;
     }
-    printStudentHeader();
-    for (i = 0; i < studentCount; i++) {
-        printStudent(students[i]);
+
+    printf("\n%-8s %-25s %-13s %-8s %-10s\n",
+           "ID", "NAME", "PHONE", "YEAR", "COURSE ID");
+
+    for (int i = 0; i < studentCount; i++) {
+        printf("%-8d %-25.25s %-13s %-8d %-10d\n",
+            students[i].id, students[i].name, students[i].phone,
+            students[i].year, students[i].course_id);
     }
 }
 
-void searchStudent() {
-    int id, idx;
-    printf("Enter student ID: ");
-    scanf("%d", &id);
-    clearInput();
-    idx = findStudentIndex(id);
-    if (idx == -1) {
-        printf("Student not found\n");
+void searchStudent(void)
+{
+    int id, index;
+
+    printf("Enter Student ID to search: ");
+    id = readNumber();
+    index = findStudentIndex(id);
+
+    if (index == -1) {
+        printf("Student not found.\n");
         return;
     }
-    printStudentHeader();
-    printStudent(students[idx]);
+
+    printf("\nStudent ID  : %d\n", students[index].id);
+    printf("Name        : %s\n", students[index].name);
+    printf("Phone       : %s\n", students[index].phone);
+    printf("Year        : %d\n", students[index].year);
+    printf("Course ID   : %d\n", students[index].course_id);
 }
 
-void updateTextField(int idx, char column[], char dest[], int size, char label[]) {
-    char newText[151], esc[301], query[600];
+void updateStudent(void)
+{
+    int id, index, choice, value;
+    char input[51], escaped[2 * sizeof(input) + 1], query[600];
 
-    printf("Enter new %s: ", label);
-    readLine(newText, size);
-    mysql_real_escape_string(conn, esc, newText, strlen(newText));
-    snprintf(query, sizeof(query), "UPDATE student SET %s = '%s' WHERE id = %d",
-             column, esc, students[idx].id);
-    if (mysql_query(conn, query)) {
-        printf("Update failed: %s\n", mysql_error(conn));
-        return;
-    }
-    snprintf(dest, size, "%s", newText);
-    printf("%s updated\n", label);
-}
+    printf("Enter Student ID to update: ");
+    id = readNumber();
+    index = findStudentIndex(id);
 
-void updateIntField(int idx, char column[], int *dest, char label[]) {
-    int newValue;
-    char query[300];
-
-    printf("Enter new %s: ", label);
-    scanf("%d", &newValue);
-    clearInput();
-    snprintf(query, sizeof(query), "UPDATE student SET %s = %d WHERE id = %d",
-             column, newValue, students[idx].id);
-    if (mysql_query(conn, query)) {
-        printf("Update failed: %s\n", mysql_error(conn));
-        return;
-    }
-    *dest = newValue;
-    printf("%s updated\n", label);
-}
-
-void updateStudent() {
-    int id, idx, choice;
-
-    printf("Enter student ID to update: ");
-    scanf("%d", &id);
-    clearInput();
-    idx = findStudentIndex(id);
-    if (idx == -1) {
-        printf("Student not found\n");
+    if (index == -1) {
+        printf("Student not found.\n");
         return;
     }
 
     do {
-        printf("\n--- Update student %d ---\n", id);
-        printf("1. Name\n2. Phone\n3. Email\n4. Address\n5. Age\n6. Year\n7. Guardian name\n0. Done\n");
-        printf("Enter your choice: ");
-        scanf("%d", &choice);
-        clearInput();
+        printf("\n====== UPDATE STUDENT ======\n");
+        printf("1. Name\n2. Phone\n3. Academic Year\n4. Course ID\n0. Done\n");
+        printf("Enter choice: ");
+        choice = readNumber();
 
         switch (choice) {
-            case 1: updateTextField(idx, "name", students[idx].name, 50, "name"); break;
-            case 2: updateTextField(idx, "phone", students[idx].phone, 16, "phone"); break;
-            case 3: updateTextField(idx, "email", students[idx].email, 101, "email"); break;
-            case 4: updateTextField(idx, "address", students[idx].address, 151, "address"); break;
-            case 5: updateIntField(idx, "age", &students[idx].age, "age"); break;
-            case 6: updateIntField(idx, "year", &students[idx].year, "year"); break;
-            case 7: updateTextField(idx, "guardian_name", students[idx].guardian_name, 50, "guardian name"); break;
-            case 0: break;
-            default: printf("Invalid choice\n");
+            case 1:
+                printf("Enter new name: ");
+                readLine(input, sizeof(input));
+                escapeSQL(escaped, input, sizeof(escaped));
+                snprintf(query, sizeof(query), "UPDATE student SET name='%s' WHERE id=%d", escaped, id);
+                break;
+            case 2:
+                printf("Enter new phone: ");
+                readLine(input, sizeof(input));
+                escapeSQL(escaped, input, sizeof(escaped));
+                snprintf(query, sizeof(query), "UPDATE student SET phone='%s' WHERE id=%d", escaped, id);
+                break;
+            case 3:
+                printf("Enter new academic year: ");
+                value = readNumber();
+                if (value <= 0) { printf("Academic year must be positive.\n"); continue; }
+                snprintf(query, sizeof(query), "UPDATE student SET year=%d WHERE id=%d", value, id);
+                break;
+            case 4:
+                printf("Enter new Course ID: ");
+                value = readNumber();
+                if (!courseExists(value)) { printf("Course ID does not exist.\n"); continue; }
+                snprintf(query, sizeof(query), "UPDATE student SET course_id=%d WHERE id=%d", value, id);
+                break;
+            case 0:
+                continue;
+            default:
+                printf("Invalid choice.\n");
+                continue;
+        }
+
+        if (runQuery(query)) {
+            loadStudents();
+            printf("Student field updated successfully.\n");
         }
     } while (choice != 0);
 }
 
-void deleteStudent() {
-    int id, idx, i;
+void deleteStudent(void)
+{
+    int id, index;
     char query[200];
 
-    printf("Enter student ID to delete: ");
-    scanf("%d", &id);
-    clearInput();
-    idx = findStudentIndex(id);
-    if (idx == -1) {
-        printf("Student not found\n");
+    printf("Enter Student ID to delete: ");
+    id = readNumber();
+    index = findStudentIndex(id);
+
+    if (index == -1) {
+        printf("Student not found.\n");
         return;
     }
 
-    snprintf(query, sizeof(query), "DELETE FROM student WHERE id = %d", id);
-    if (mysql_query(conn, query)) {
-        printf("Delete failed: %s\n", mysql_error(conn));
-        return;
-    }
+    snprintf(query, sizeof(query), "DELETE FROM student WHERE id=%d", id);
 
-    for (i = idx; i < studentCount - 1; i++) {
-        students[i] = students[i + 1];
+    if (runQuery(query)) {
+        loadStudents();
+        printf("Student deleted successfully.\n");
     }
-    studentCount--;
-    printf("Student deleted\n");
 }
 
-void studentMenu() {
+void studentMenu(void)
+{
     int choice;
+
     do {
         printf("\n===== STUDENT SERVICES =====\n");
-        printf("1. Add\n2. View all\n3. Search by ID\n4. Update\n5. Delete\n0. Back\n");
-        printf("Enter your choice: ");
-        scanf("%d", &choice);
-        clearInput();
+        printf("1. Add Student\n2. View All Students\n3. Search Student by ID\n");
+        printf("4. Update Student\n5. Delete Student\n0. Back to Administration\n");
+        printf("Enter choice: ");
+        choice = readNumber();
 
         switch (choice) {
             case 1: addStudent(); break;
-            case 2: viewAllStudents(); break;
+            case 2: viewStudents(); break;
             case 3: searchStudent(); break;
             case 4: updateStudent(); break;
             case 5: deleteStudent(); break;
             case 0: break;
-            default: printf("Invalid choice\n");
+            default: printf("Invalid choice.\n");
         }
     } while (choice != 0);
 }
