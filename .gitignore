@@ -1,0 +1,35 @@
+# Compiled executable files
+*.exe
+*.out
+*.o
+*.obj
+
+# Debug files
+*.pdb
+*.ilk
+*.log
+
+# MySQL temporary files
+*.sql.log
+
+# VS Code settings (optional)
+.vscode/
+
+# Windows temporary files
+Thumbs.db
+Desktop.ini
+
+# macOS temporary files
+.DS_Store
+
+# Backup files
+*.bak
+*.tmp
+
+# Environment and secret files
+.env
+.env.*
+!.env.example
+
+# Personal configuration
+config.local.h
