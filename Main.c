@@ -108,13 +108,16 @@ int main(void)
     loadStudents();
 
     do {
+        printf("\n====================================\n");
         printf("       COLLEGE MANAGEMENT SYSTEM\n");
+        printf("====================================\n");
         printf("          ADMINISTRATION\n\n");
         printf("1. Employee Services\n");
         printf("2. Course Services\n");
         printf("3. Student Services\n");
         printf("0. Exit\n");
         printf("\nEnter your choice: ");
+
 
         choice = readNumber();
 
