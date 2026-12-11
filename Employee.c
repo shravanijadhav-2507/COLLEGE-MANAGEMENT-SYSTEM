@@ -1,5 +1,3 @@
-/* Employee service: included by main.c; do not add another main(). */
-
 struct Employee {
     int id;
     char name[51];
