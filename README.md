@@ -40,18 +40,6 @@ Technologies Used
 - Database Connector: MariaDB Connector/C
 - Version Control: Git and GitHub
 
-Project Structure
-
-COLLEGE-MANAGEMENT-SYSTEM/
-│
-├── main.c
-├── employee.c
-├── student.c
-├── course.c
-├── college.sql
-├── README.md
-└── .gitignore
-
 Requirements
 
 Before running this project, install:
