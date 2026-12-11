@@ -1,5 +1,3 @@
-/* Student service: included after course.c; do not add another main(). */
-
 struct Student {
     int id;
     char name[51];
