@@ -2,12 +2,9 @@
 #include <stdlib.h>
 #include <string.h>
 #include <mysql.h>
-
 #define MAX_RECORDS 100
 
 MYSQL *conn;
-
-
 void clearInput(void)
 {
     int ch;
@@ -99,7 +96,6 @@ void connect_to_database(void)
 #include "Employee.c"
 #include "course management.c"
 #include "Student.c"
-
 int main(void)
 {
     int choice;
