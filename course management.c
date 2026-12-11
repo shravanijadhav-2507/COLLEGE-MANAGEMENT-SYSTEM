@@ -1,5 +1,3 @@
-/* Course service: included after employee.c; do not add another main(). */
-
 struct Course {
     int id;
     char name[51];
