@@ -17,7 +17,7 @@ CREATE TABLE IF NOT EXISTS employee (
 CREATE TABLE IF NOT EXISTS course (
     id INT PRIMARY KEY,
     name VARCHAR(50) NOT NULL,
-    duration_months INT,
+    duration_months varchar(30),
     fees INT,
     teacher_id INT,
     FOREIGN KEY (teacher_id) REFERENCES employee(id)
