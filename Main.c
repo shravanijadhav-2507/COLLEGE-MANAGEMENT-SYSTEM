@@ -94,13 +94,8 @@ void connect_to_database(void)
         mysql_close(conn);
         exit(1);
     }
-
-    printf("\n====================================\n");
-    printf(" Connected to MySQL successfully!\n");
-    printf("====================================\n");
+    printf(" Connected to MySQL successfully!\n");    
 }
-
-
 #include "Employee.c"
 #include "course management.c"
 #include "Student.c"
@@ -117,9 +112,7 @@ int main(void)
     loadStudents();
 
     do {
-        printf("\n====================================\n");
         printf("       COLLEGE MANAGEMENT SYSTEM\n");
-        printf("====================================\n");
         printf("          ADMINISTRATION\n\n");
         printf("1. Employee Services\n");
         printf("2. Course Services\n");
