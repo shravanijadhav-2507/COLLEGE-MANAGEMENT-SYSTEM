@@ -94,7 +94,7 @@ void connect_to_database(void)
     printf(" Connected to MySQL successfully!\n");    
 }
 #include "Employee.c"
-#include "course management.c"
+#include "coursemanagement.c"
 #include "Student.c"
 int main(void)
 {
